@@ -8,6 +8,7 @@ import { useWorkBackground } from "./PageTransitionProvider";
 import styles from "./Work.module.css";
 import { workContentMaxClassName, workGridClassName } from "./work/layout";
 import { extractImagePalette } from "./work/palette";
+import { getWorkImageViewTransitionName } from "./work/viewTransition";
 import { projects, type WorkProject } from "./work/workProjects";
 
 // フィルタ UI の表示用ラベル。現状は見た目用で、絞り込みロジック自体はまだ持っていない。
@@ -31,20 +32,20 @@ function stripTags(value: string) {
 
 // CSS Module で持ちにくいレスポンシブの列幅だけ、TSX 側でまとめて管理する。
 const sizeClassNames = {
-  xl: "col-span-8 min-[1024px]:col-span-8 max-[1024px]:col-span-4",
-  wide: "col-span-8 min-[1024px]:col-span-8 max-[1024px]:col-span-4",
-  lg: "col-span-6 min-[1024px]:col-span-6 max-[1024px]:col-span-4",
-  md: "col-span-4 min-[1024px]:col-span-4 max-[1024px]:col-span-4",
-  tall: "col-span-6 min-[1024px]:col-span-6 max-[1024px]:col-span-4",
+  xl: "col-span-4 lg:col-span-8",
+  wide: "col-span-4 lg:col-span-8",
+  lg: "col-span-4 lg:col-span-6",
+  md: "col-span-4",
+  tall: "col-span-4 lg:col-span-6",
 } as const;
 
 const chipClassName =
-  "flex items-center gap-1 whitespace-nowrap px-3 py-2 text-[12px] uppercase tracking-[0.12em]";
+  "text-caption flex items-center gap-1 whitespace-nowrap px-3 py-2 uppercase tracking-[0.12em]";
 
 const cardTitleClassName =
-  "text-[22px] font-medium leading-[1.2] text-text-100";
+  "text-heading-sm font-normal text-text-100 md:text-heading-sm-pc";
 
-const cardClassName = "col-span-4 flex flex-col gap-4";
+const cardClassName = "col-span-4 flex flex-col gap-3";
 
 // 条件付き className を見やすく組み立てるための小さなヘルパー。
 function cn(...classNames: Array<string | false | null | undefined>) {
@@ -52,7 +53,14 @@ function cn(...classNames: Array<string | false | null | undefined>) {
 }
 
 export function Work() {
-  const { auroraAnimated, palette: currentPalette, setActive, setPalette } = useWorkBackground();
+  const {
+    auroraAnimated,
+    canHover,
+    navigateWithViewTransition,
+    palette: currentPalette,
+    setActive,
+    setPalette,
+  } = useWorkBackground();
   // 現状は見た目だけだが、将来的にフィルタを有効化しやすいよう state 化している。
   const [activeChip, setActiveChip] = useState("All");
   // 背景の wash 演出に流し込む現在の4色。
@@ -132,6 +140,18 @@ export function Work() {
     }, 300);
   }
 
+  function activateProjectIfHoverable(project: WorkProject) {
+    if (canHover) {
+      activateProject(project);
+    }
+  }
+
+  function releasePaletteIfHoverable() {
+    if (canHover) {
+      releasePalette();
+    }
+  }
+
   return (
     <div
       className={cn(
@@ -141,11 +161,16 @@ export function Work() {
       )}
     >
       <div className="relative z-[1]">
-        <main className="p-[120px] max-[1024px]:px-10 max-[1024px]:py-20 max-[640px]:px-5 max-[640px]:pb-4 max-[640px]:pt-6">
+        <main className="px-5 pb-4 pt-20 sm:pb-20 md:px-10 md:pt-[120px] lg:px-[120px] lg:pb-[120px]">
           {/* Filter placed above the gallery */}
-          <div className={cn(styles.filterbar, "mb-10 overflow-auto max-[640px]:pt-20")}>
+          <div
+            className={cn(
+              styles.filterbar,
+              "-mx-5 mb-6 overflow-auto px-5 md:-mx-10 md:mb-10 md:px-10 lg:-mx-[120px] lg:px-[120px]",
+            )}
+          >
             <div className={workContentMaxClassName}>
-              <div className="flex items-center justify-start gap-2">
+              <div className="box-content flex w-max items-center gap-2 pr-5">
                 {chips.map(([label, count]) => (
                   <button
                     className={cn(styles.chip, chipClassName, activeChip === label && styles.chipActive)}
@@ -153,10 +178,9 @@ export function Work() {
                     onClick={() => setActiveChip(label)}
                     type="button"
                   >
-                    {label} <sup>{count}</sup>
+                    {label} <sup className="text-label">{count}</sup>
                   </button>
                 ))}
-                <div className="shrink-0 w-5" />
               </div>
             </div>
           </div>
@@ -171,13 +195,18 @@ export function Work() {
               const swatchStyle = {
                 background: palette[0],
                 backgroundImage: `linear-gradient(135deg, ${palette[0]}, ${palette[1]})`,
+                viewTransitionName: project.href ? getWorkImageViewTransitionName(project.idx) : undefined,
               } as CSSProperties;
               const cardClasses = cn(styles.cell, cardClassName, sizeClassNames[project.size]);
 
               // 記事リンクの有無にかかわらず、カード本体の見た目は共通化しておく。
               const cardBody = (
                 <>
-                  <div className={cn(styles.swatch, "relative aspect-[3/2] w-full overflow-hidden")} style={swatchStyle}>
+                  <div
+                    className={cn(styles.swatch, "relative aspect-[2/1] w-full overflow-hidden")}
+                    data-work-source-image="true"
+                    style={swatchStyle}
+                  >
                     {project.img ? (
                       <Image
                         alt={stripTags(project.en)}
@@ -190,35 +219,55 @@ export function Work() {
                   </div>
 
                   <div className={cn(styles.info, "flex flex-col gap-2 px-1")}>
-                    <div className="flex flex-col gap-1">
-                      <div className="text-[10px] uppercase tracking-[0.12em] text-text-70">
-                        <span className={styles.index}>
-                          {`Nº${Number(project.idx)}`} · {project.year}
-                        </span>
+                    <div className="flex flex-col gap-0.5">
+                      <div className="text-label flex items-center gap-3 uppercase tracking-[0.12em] text-text-70">
+                        <span className="relative inline-flex self-stretch items-center whitespace-nowrap pr-3 after:absolute after:right-0 after:top-[calc(50%_-_1px)] after:h-[calc(100%_-_4px)] after:w-px after:-translate-y-1/2 after:bg-current after:content-['']">{`Nº${Number(project.idx)} · ${project.year}`}</span>
+                        <span>{project.tags.join(" · ")}</span>
                       </div>
-                      <div className="mt-[2px] flex flex-col gap-0">
-                        <h3 className={cardTitleClassName} dangerouslySetInnerHTML={{ __html: project.en }} />
-                        <div className="text-[12px] leading-[1.8] text-text-70">{project.jp}</div>
-                      </div>
+                      <h3 className={cardTitleClassName} dangerouslySetInnerHTML={{ __html: project.en }} />
                     </div>
-                    <div className="text-[10px] uppercase tracking-[0.12em] text-text-70">
-                      {project.tags.join(" · ")}
-                    </div>
+                    <div className="text-caption text-text-100">{project.jp}</div>
                   </div>
                 </>
               );
 
               // 詳細ページがあるカードだけ Link として描画する。
-              if (project.href) {
+              const projectHref = project.href;
+
+              if (projectHref) {
                 return (
                   <Link
                     className={cardClasses}
-                    href={project.href}
+                    href={projectHref}
                     key={project.idx}
-                    onBlur={releasePalette}
-                    onFocus={() => activateProject(project)}
-                    onMouseEnter={() => activateProject(project)}
-                    onMouseLeave={releasePalette}
+                    onClick={(event) => {
+                      if (
+                        event.defaultPrevented ||
+                        event.button !== 0 ||
+                        event.metaKey ||
+                        event.ctrlKey ||
+                        event.shiftKey ||
+                        event.altKey
+                      ) {
+                        return;
+                      }
+
+                      event.preventDefault();
+                      const sourceElement = event.currentTarget.querySelector<HTMLElement>("[data-work-source-image]");
+
+                      if (project.img && sourceElement) {
+                        navigateWithViewTransition(projectHref, {
+                          imageSrc: project.img,
+                          sourceElement,
+                        });
+                      } else {
+                        navigateWithViewTransition(projectHref);
+                      }
+                    }}
+                    onBlur={releasePaletteIfHoverable}
+                    onFocus={() => activateProjectIfHoverable(project)}
+                    onMouseEnter={() => activateProjectIfHoverable(project)}
+                    onMouseLeave={releasePaletteIfHoverable}
                   >
                     {cardBody}
                   </Link>
@@ -229,10 +278,10 @@ export function Work() {
                 <article
                   className={cardClasses}
                   key={project.idx}
-                  onBlur={releasePalette}
-                  onFocus={() => activateProject(project)}
-                  onMouseEnter={() => activateProject(project)}
-                  onMouseLeave={releasePalette}
+                  onBlur={releasePaletteIfHoverable}
+                  onFocus={() => activateProjectIfHoverable(project)}
+                  onMouseEnter={() => activateProjectIfHoverable(project)}
+                  onMouseLeave={releasePaletteIfHoverable}
                   tabIndex={0}
                 >
                   {cardBody}
@@ -243,7 +292,7 @@ export function Work() {
         </main>
 
         <footer className={cn(styles.footer, "p-5")}>
-          <div className="flex justify-between text-[12px] uppercase tracking-[0.12em] text-text-70">
+          <div className="text-caption flex justify-between uppercase tracking-[0.12em] text-text-70">
             <span>© 2020 — 2026 · soh okano · all rights reserved</span>
           </div>
         </footer>

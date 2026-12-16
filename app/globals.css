@@ -1,17 +1,37 @@
 @font-face {
-  font-family: "LINE Seed JP";
-  src: url("./fonts/LINESeedJP_OTF_Rg.woff2") format("woff2");
+  font-family: "Madefor-IPAex";
+  src: url("https://fonts.gstatic.com/s/wixmadefordisplay/v12/SZcS3EX9IbbyeJ8aOluD52KXgUA_7Ed1I13G853Cp9duUYFhYltk.ttf") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0000-024F, U+1E00-1EFF, U+2000-206F;
 }
 
 @font-face {
-  font-family: "LINE Seed JP";
-  src: url("./fonts/LINESeedJP_OTF_Bd.woff2") format("woff2");
+  font-family: "Madefor-IPAex";
+  src: url("https://fonts.gstatic.com/s/wixmadefordisplay/v12/SZcS3EX9IbbyeJ8aOluD52KXgUA_7Ed1I13G853Cp9duUYGGZVtk.ttf") format("truetype");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0000-024F, U+1E00-1EFF, U+2000-206F;
+}
+
+@font-face {
+  font-family: "Madefor-IPAex";
+  src: url("./fonts/ipaexg.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+}
+
+@font-face {
+  font-family: "Madefor-IPAex";
+  src: url("./fonts/ipaexg.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
 }
 
 @tailwind base;
@@ -38,10 +58,14 @@
     background: #111827;
     color: #f3f4f6;
     line-height: 1.4;
+    line-break: strict;
+    letter-spacing: 0.04em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-family: "LINE Seed JP", system-ui, sans-serif;
-    /* font-feature-settings: "palt" 1; */
+    font-family: "Madefor-IPAex", system-ui, sans-serif;
+    font-optical-sizing: auto;
+    font-synthesis: weight;
+    font-feature-settings: "palt" 1;
     text-spacing-trim: trim-start;
   }
 
@@ -60,7 +84,94 @@
   }
 }
 
+@layer components {
+  .header-readable {
+    color: #f3f4f6;
+    text-shadow: none;
+  }
+
+  .header-readable-light,
+  .header-readable-dark {
+    text-shadow:
+      0 1px 2px rgb(0 0 0 / 55%),
+      0 0 8px rgb(0 0 0 / 28%);
+  }
+
+  .header-readable-light {
+    color: #f3f4f6;
+  }
+
+  .header-readable-dark {
+    color: #f3f4f6;
+  }
+
+  .header-readable-no-shadow {
+    text-shadow: none;
+  }
+
+  .site-header-blur {
+    /* strength=2 + exponential の最大ぼかしは 2rem = 32px。端部の余裕を8px足す。 */
+    --site-header-blur-radius: 32px;
+    --site-header-blur-offset: 40px;
+    --site-header-blur-height: calc(100% + 64px);
+  }
+
+  @media (min-width: 768px) {
+    .site-header-blur {
+      --site-header-blur-radius: 32px;
+      --site-header-blur-offset: 40px;
+      --site-header-blur-height: calc(100% + 64px);
+    }
+  }
+
+  .work-main-image,
+  .work-full-image {
+    position: relative;
+    z-index: 4;
+    min-height: 100svh;
+  }
+
+  .work-main-image-frame,
+  .work-full-image-frame {
+    min-height: 100svh;
+    height: 100svh;
+    background: transparent;
+    background-attachment: fixed;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+  }
+}
+
 @layer utilities {
+  @media (hover: hover) and (pointer: fine) {
+    .hover-only-opacity-90:hover {
+      opacity: 0.9;
+      transition-duration: 100ms;
+    }
+
+    .hover-only-opacity-80:hover {
+      opacity: 0.8;
+      transition-duration: 100ms;
+    }
+
+    .hover-only-opacity-90,
+    .hover-only-opacity-80,
+    .hover-only-motion-target {
+      transition-duration: 300ms;
+    }
+
+    .hover-only-opacity-90:hover,
+    .hover-only-opacity-80:hover {
+      transition-duration: 100ms;
+    }
+
+    .hover-only-motion:hover .hover-only-motion-target {
+      background: rgb(0 0 0 / 0.5);
+      transition-duration: 100ms;
+    }
+  }
+
   .global-noise {
     display: block;
     width: 100%;
@@ -69,8 +180,52 @@
     mix-blend-mode: soft-light;
   }
 
+  html[data-work-image-transition="active"] .work-main-image {
+    visibility: hidden;
+  }
+
+  ::view-transition-group(work-image-01),
+  ::view-transition-group(work-image-08),
+  ::view-transition-group(work-image-11) {
+    animation-duration: 600ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
   .work-mdx > :where(h1, h2, h3, p, ul, ol, table) {
     grid-column: span 4 / span 4;
+  }
+
+  .work-mdx {
+    font-feature-settings: "palt" 1;
+    letter-spacing: 0.04em;
+  }
+
+  .work-mdx > p {
+    font-feature-settings: normal;
+  }
+
+  .work-mdx > h1 + p {
+    font-feature-settings: "palt" 1;
+  }
+
+  .work-mdx > h1 {
+    line-break: strict;
+    word-break: normal;
+    overflow-wrap: break-word;
+  }
+
+  @media (min-width: 1080px) {
+    .work-mdx > h1,
+    .work-mdx > h1 + p {
+      width: calc(100vw - 80px);
+      margin-left: calc((1080px - 100vw) / 2 + 40px);
+    }
+  }
+
+  @supports (word-break: auto-phrase) {
+    .work-mdx > h1 {
+      word-break: auto-phrase;
+    }
   }
 
   @media (min-width: 640px) {
@@ -82,6 +237,11 @@
   @media (min-width: 1024px) {
     .work-mdx > :where(h1, h2, h3, p, ul, ol, table) {
       grid-column: 3 / span 8;
+    }
+
+    .work-mdx > h1,
+    .work-mdx > h1 + p {
+      grid-column: 1 / -1;
     }
   }
 

@@ -26,22 +26,195 @@
   background: transparent;
 }
 
+.imageTransition {
+  position: fixed;
+  z-index: 1;
+  pointer-events: none;
+  left: var(--work-transition-from-left);
+  top: var(--work-transition-from-top);
+  width: var(--work-transition-from-width);
+  height: var(--work-transition-from-height);
+  overflow: hidden;
+  border-radius: var(--work-transition-radius);
+  background-color: #030712;
+  background-image: var(--work-transition-image);
+  background-position: center;
+  background-size: cover;
+  will-change: left, top, width, height, border-radius;
+}
+
+.imageTransitionExpand {
+  z-index: 210;
+  animation: workImageExpand 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.imageTransitionSettled {
+  z-index: 1;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
+  border-radius: 0;
+}
+
+@keyframes workImageExpand {
+  from {
+    left: var(--work-transition-from-left);
+    top: var(--work-transition-from-top);
+    width: var(--work-transition-from-width);
+    height: var(--work-transition-from-height);
+    border-radius: var(--work-transition-radius);
+  }
+
+  to {
+    left: 0;
+    top: 0;
+    width: 100vw;
+    height: 100vh;
+    border-radius: 0;
+  }
+}
+
+.detailReveal {
+  animation: detailRevealFromTop 480ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+}
+
+.detailContent > h1,
+.detailContent > h1 + p {
+  opacity: 0;
+  transform: translateY(-32px);
+}
+
+html[data-work-detail-reveal="active"] .detailContent > h1,
+html[data-work-detail-reveal="active"] .detailContent > h1 + p {
+  animation: detailRevealFromTop 480ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+}
+
+.detailContent > :global(.work-main-image) {
+  animation: none;
+}
+
+@keyframes detailRevealFromTop {
+  from {
+    opacity: 0;
+    transform: translateY(-32px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .gradientStage {
   opacity: 0;
-  background:
-    radial-gradient(ellipse at 50% 0%, oklch(0.14 0.02 260), transparent 54%),
-    #111827;
   transition:
     opacity 280ms ease,
     --wash-1 1200ms cubic-bezier(0.22, 1, 0.36, 1),
     --wash-2 1200ms cubic-bezier(0.22, 1, 0.36, 1),
     --wash-3 1600ms cubic-bezier(0.22, 1, 0.36, 1),
-    --wash-4 1600ms cubic-bezier(0.22, 1, 0.36, 1),
-    background 600ms ease;
+    --wash-4 1600ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .gradientStageVisible {
   opacity: 1;
+}
+
+.gradientStageSurface {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 0%, oklch(0.14 0.02 260), transparent 54%),
+    #111827;
+}
+
+.gradientStageDetail {
+  bottom: auto;
+  height: 100svh;
+  min-height: 100dvh;
+  transform: translateY(-100%);
+  will-change: transform;
+}
+
+.gradientStageDetailLayer {
+  z-index: 2;
+}
+
+.gradientStageDetailVisible {
+  animation: detailBackgroundReveal 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.gradientStageSurfaceDetail {
+  background:
+    radial-gradient(ellipse at 50% 0%, oklch(0.14 0.02 260), transparent 54%),
+    #030712;
+}
+
+.gradientStageImageWindow {
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 var(--work-image-window-top),
+    transparent var(--work-image-window-top),
+    transparent var(--work-image-window-bottom),
+    #000 var(--work-image-window-bottom),
+    #000 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 var(--work-image-window-top),
+    transparent var(--work-image-window-top),
+    transparent var(--work-image-window-bottom),
+    #000 var(--work-image-window-bottom),
+    #000 100%
+  );
+}
+
+.workImageLayer,
+.workImageSurface {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.workImageLayer {
+  z-index: 1;
+  background-position: center;
+  background-size: cover;
+}
+
+.workImageSurface {
+  z-index: 2;
+  background: #030712;
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 var(--work-image-window-top),
+    transparent var(--work-image-window-top),
+    transparent var(--work-image-window-bottom),
+    #000 var(--work-image-window-bottom),
+    #000 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 var(--work-image-window-top),
+    transparent var(--work-image-window-top),
+    transparent var(--work-image-window-bottom),
+    #000 var(--work-image-window-bottom),
+    #000 100%
+  );
+}
+
+@keyframes detailBackgroundReveal {
+  from {
+    transform: translateY(-100%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
 }
 
 .wash {
@@ -107,11 +280,14 @@
 
 .navLink {
   color: #9ca3af;
-  transition: color 200ms ease;
+  transition: color 300ms ease;
 }
 
-.navLink:hover {
-  color: #f3f4f6;
+@media (hover: hover) and (pointer: fine) {
+  .navLink:hover {
+    color: #f3f4f6;
+    transition-duration: 100ms;
+  }
 }
 
 .navLink span {
@@ -146,18 +322,19 @@
   background: rgb(0 0 0 / 0.1);
   color: #f3f4f6;
   transition:
-    background 150ms ease,
-    color 150ms ease;
+    background 300ms ease,
+    color 300ms ease;
 }
 
-.chip:hover {
-  background: rgb(0 0 0 / 0.5);
-  color: #f3f4f6;
+@media (hover: hover) and (pointer: fine) {
+  .chip:hover {
+    background: rgb(0 0 0 / 0.5);
+    color: #f3f4f6;
+    transition-duration: 100ms;
+  }
 }
 
 .chip sup {
-  font-size: 10px;
-  line-height: 1;
   letter-spacing: 0;
   vertical-align: super;
   color: #9ca3af;
@@ -177,11 +354,23 @@
   color: #9ca3af;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .detailReveal,
+  .detailContent > h1,
+  .detailContent > h1 + p,
+  .gradientStageDetail,
+  .gradientStageDetailVisible {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .cell {
   cursor: pointer;
   isolation: isolate;
   outline: none;
-  transition: transform 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .motionOff .chip,
@@ -189,9 +378,15 @@
   transition-duration: 150ms;
 }
 
-.cell:hover,
 .cell:focus-visible {
   transform: translateY(-4px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cell:hover {
+    transform: translateY(-4px);
+    transition-duration: 100ms;
+  }
 }
 
 .cell:focus-visible {
@@ -200,22 +395,37 @@
 }
 
 .swatch {
+  position: relative;
+  z-index: 0;
   border: 1px solid #ffffff15;
-  border-radius: 48px;
+  border-radius: 32px;
   corner-shape: squircle;
   transition:
-    border-color 400ms ease,
-    box-shadow 400ms ease;
+    border-color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+@media (min-width: 768px) {
+  .swatch {
+    border-radius: 48px;
+  }
 }
 
 .motionOff .swatch {
   transition-duration: 150ms;
 }
 
-.cell:hover .swatch,
 .cell:focus-visible .swatch {
   border-color: #ffffff20;
   box-shadow: 0 30px 60px -20px #00000099;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cell:hover .swatch {
+    border-color: #ffffff20;
+    box-shadow: 0 30px 60px -20px #00000099;
+    transition-duration: 100ms;
+  }
 }
 
 .swatch img {
@@ -233,6 +443,8 @@
 }
 
 .info {
+  position: relative;
+  z-index: 1;
   color: #f3f4f6;
 }
 
@@ -246,12 +458,21 @@
     transform 300ms ease;
 }
 
-.cell:hover .arrow,
 .cell:focus-visible .arrow {
   border-color: #f3f4f6;
   background: #f3f4f6;
   color: #030712;
   transform: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cell:hover .arrow {
+    border-color: #f3f4f6;
+    background: #f3f4f6;
+    color: #030712;
+    transform: none;
+    transition-duration: 100ms;
+  }
 }
 
 .footer {

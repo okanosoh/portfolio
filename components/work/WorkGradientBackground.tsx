@@ -6,7 +6,10 @@ import styles from "../Work.module.css";
 
 type WorkGradientBackgroundProps = {
   animated?: boolean;
+  detailRoute?: boolean;
+  detailRevealStarted?: boolean;
   isActive?: boolean;
+  onDetailRevealComplete?: () => void;
   palette: string[];
   showNoise?: boolean;
   visible?: boolean;
@@ -107,7 +110,10 @@ function toHexColor(color: string) {
 
 export function WorkGradientBackground({
   animated = true,
+  detailRoute = false,
+  detailRevealStarted = false,
   isActive = false,
+  onDetailRevealComplete,
   palette,
   showNoise = false,
   visible = true,
@@ -118,25 +124,46 @@ export function WorkGradientBackground({
     () => [palette[0], palette[Math.floor(palette.length / 2)], palette[palette.length - 1]].map(toHexColor),
     [palette],
   );
-
   return (
-    <div
-      className={cn(
-        styles.gradientStage,
-        visible && styles.gradientStageVisible,
-        isActive && styles.gradientStageActive,
-        "pointer-events-none fixed inset-0 z-0 overflow-hidden",
-      )}
-      aria-hidden="true"
-    >
-      <Aurora
-        colorStops={colorStops}
-        blend={0.5}
-        amplitude={1.0}
-        speed={animated ? 0.5 : 0}
-        colorTransitionDuration={animated ? 1200 : 150}
-      />
+    <>
+      <div
+        className={cn(
+          styles.gradientStage,
+          visible && styles.gradientStageVisible,
+          detailRoute && styles.gradientStageDetail,
+          detailRoute && styles.gradientStageDetailLayer,
+          detailRoute && detailRevealStarted && styles.gradientStageDetailVisible,
+          isActive && styles.gradientStageActive,
+          "pointer-events-none fixed inset-0 z-0 overflow-hidden",
+        )}
+        onAnimationEnd={(event) => {
+          if (
+            event.target === event.currentTarget &&
+            detailRoute &&
+            detailRevealStarted
+          ) {
+            onDetailRevealComplete?.();
+          }
+        }}
+        aria-hidden="true"
+      >
+      <div
+        key={detailRoute ? "detail" : "index"}
+        className={cn(
+          styles.gradientStageSurface,
+          detailRoute && styles.gradientStageSurfaceDetail,
+        )}
+      >
+        <Aurora
+          colorStops={colorStops}
+          blend={0.5}
+          amplitude={1.0}
+          speed={animated ? 0.5 : 0}
+          colorTransitionDuration={animated ? 1200 : 150}
+        />
+      </div>
       {showNoise ? <NoiseOverlay className={cn(styles.noiseOverlay, "absolute inset-0 z-[1]")} /> : null}
-    </div>
+      </div>
+    </>
   );
 }

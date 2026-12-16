@@ -13,6 +13,30 @@ export function WorkDetailBackground({ project }: WorkDetailBackgroundProps) {
   const { setActive, setPalette } = useWorkBackground();
 
   useLayoutEffect(() => {
+    const root = document.documentElement;
+    const target = document.querySelector<HTMLElement>(".work-main-image-frame");
+
+    if (!target) {
+      return;
+    }
+
+    const updateOverlayHeight = () => {
+      root.style.setProperty(
+        "--work-detail-overlay-height",
+        `${Math.max(0, target.getBoundingClientRect().top)}px`,
+      );
+    };
+
+    updateOverlayHeight();
+    window.addEventListener("resize", updateOverlayHeight);
+
+    return () => {
+      window.removeEventListener("resize", updateOverlayHeight);
+      root.style.removeProperty("--work-detail-overlay-height");
+    };
+  }, []);
+
+  useLayoutEffect(() => {
     let cancelled = false;
     const fallbackPalette = project?.palette ?? defaultPalette;
 

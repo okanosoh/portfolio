@@ -25,6 +25,20 @@ const config: Config = {
       borderRadius: {
         card: "16px",
       },
+      fontSize: {
+        "heading-xl": ["40px", { lineHeight: "1.2" }],
+        "heading-xl-pc": ["80px", { lineHeight: "1.2" }],
+        "heading-lg": ["32px", { lineHeight: "1.2" }],
+        "heading-lg-pc": ["48px", { lineHeight: "1.2" }],
+        "heading-md": ["20px", { lineHeight: "1.3" }],
+        "heading-md-pc": ["24px", { lineHeight: "1.3" }],
+        "heading-sm": ["18px", { lineHeight: "1.3" }],
+        "heading-sm-pc": ["20px", { lineHeight: "1.3" }],
+        body: ["16px", { lineHeight: "1.8" }],
+        "body-sm": ["14px", { lineHeight: "1.6" }],
+        caption: ["12px", { lineHeight: "1.4" }],
+        label: ["10px", { lineHeight: "1.4" }],
+      },
       keyframes: {
         ticker: {
           from: { transform: "translateX(0)" },

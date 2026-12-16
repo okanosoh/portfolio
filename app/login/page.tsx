@@ -34,16 +34,16 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-bg-900 px-5 py-10 text-text-100">
       <div className="w-full max-w-sm rounded-card border border-border bg-bg-800 p-6 shadow-[0_20px_60px_rgba(0,0,0,0.35)]">
         <div className="mb-6">
-          <h1 className="text-3xl font-semibold leading-[1.2]">
+          <h1 className="text-heading-md font-bold md:text-heading-md-pc">
             Password Required
           </h1>
-          <p className="mt-3 text-sm leading-[1.8] text-text-70">
+          <p className="text-body-sm mt-3 text-text-70">
             閲覧するにはパスワードを入力してください。
           </p>
         </div>
 
         <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
-          <label className="text-xs uppercase text-text-70" htmlFor="password">
+          <label className="text-caption uppercase text-text-70" htmlFor="password">
             Password
           </label>
           <input
@@ -56,15 +56,15 @@ export default function LoginPage() {
                 setError("");
               }
             }}
-            className="h-11 rounded-lg border border-border bg-neutral-950 px-3 text-text-100 outline-none transition-colors placeholder:text-text-70 focus:border-neutral-700"
+            className="text-body h-11 rounded-lg border border-border bg-neutral-950 px-3 text-text-100 outline-none transition-colors placeholder:text-text-70 focus:border-neutral-700"
             placeholder="Enter password"
           />
           {error ? (
-            <p className="text-xs text-red-400">{error}</p>
+            <p className="text-caption text-red-400">{error}</p>
           ) : null}
           <button
             type="submit"
-            className="mt-2 h-11 rounded-lg bg-text px-4 text-sm font-medium text-bg transition-opacity hover:opacity-90"
+            className="text-body-sm mt-2 h-11 rounded-lg bg-text px-4 font-normal text-bg transition-opacity hover-only-opacity-90"
           >
             Enter
           </button>

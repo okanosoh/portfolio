@@ -17,7 +17,7 @@ export function Gallery({ images }: GalleryProps) {
     <div className={`${workInlineMediaColumnClassName} mb-10 mt-6 grid grid-cols-1 gap-4 md:grid-cols-2`}>
       {images.map((image, index) => (
         <figure
-          className="overflow-hidden border border-border bg-bg-800"
+          className="overflow-hidden bg-bg-800"
           key={`${image.src}-${index}`}
         >
           <Image
