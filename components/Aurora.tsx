@@ -80,11 +80,11 @@ void main() {
   vec3 auroraColor = intensity * rampColor;
   if (uLightMode > 0.5) {
     float energy = clamp(max(intensity, 0.0), 0.0, 1.0);
-    float coverage = clamp(auroraAlpha * (0.55 + 0.45 * energy), 0.0, 0.86);
-    vec3 chroma = pow(clamp(rampColor, 0.0, 1.0), vec3(1.2));
-    float chromaPeak = max(chroma.r, max(chroma.g, chroma.b));
-    chroma /= max(chromaPeak, 0.0001);
-    fragColor = vec4(mix(vec3(1.0), chroma, min(coverage * 1.08, 0.94)), 1.0);
+    float coverage = clamp(auroraAlpha * (0.36 + 0.34 * energy), 0.0, 0.56);
+    // Keep the extracted palette's original saturation; blend it softly into white
+    // instead of normalizing every stop to a vivid, fully saturated colour.
+    vec3 lightBase = vec3(0.95294, 0.95686, 0.96471);
+    fragColor = vec4(mix(lightBase, clamp(rampColor, 0.0, 1.0), coverage), 1.0);
   } else {
     fragColor = vec4(auroraColor * auroraAlpha, auroraAlpha);
   }
@@ -135,13 +135,15 @@ export default function Aurora({
       (gl.canvas as HTMLCanvasElement).style.backgroundColor = "transparent";
 
       function resize() {
-      if (!ctn) return;
-      const width = ctn.offsetWidth;
-      const height = ctn.offsetHeight;
-      renderer.setSize(width, height);
-      if (program) program.uniforms.uResolution.value = [width, height];
+        if (!ctn) return;
+        const width = Math.max(1, ctn.offsetWidth);
+        const height = Math.max(1, ctn.offsetHeight);
+        renderer.setSize(width, height);
+        if (program) program.uniforms.uResolution.value = [width, height];
       }
       window.addEventListener("resize", resize);
+      const resizeObserver = new ResizeObserver(resize);
+      resizeObserver.observe(ctn);
 
       const geometry = new Triangle(gl);
       if (geometry.attributes.uv) delete geometry.attributes.uv;
@@ -214,6 +216,7 @@ export default function Aurora({
       return () => {
         cancelAnimationFrame(animateId);
         window.removeEventListener("resize", resize);
+        resizeObserver.disconnect();
         if (gl.canvas.parentNode === ctn) ctn.removeChild(gl.canvas as HTMLCanvasElement);
         gl.getExtension("WEBGL_lose_context")?.loseContext();
       };

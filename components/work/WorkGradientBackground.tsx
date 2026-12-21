@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Aurora from "../Aurora";
 import styles from "../Work.module.css";
 
 type WorkGradientBackgroundProps = {
   animated?: boolean;
   detailRoute?: boolean;
+  detailRevealComplete?: boolean;
   detailRevealStarted?: boolean;
   isActive?: boolean;
   onDetailRevealComplete?: () => void;
@@ -21,9 +22,10 @@ function cn(...classNames: Array<string | false | null | undefined>) {
 
 type NoiseOverlayProps = {
   className: string;
+  style?: CSSProperties;
 };
 
-export function NoiseOverlay({ className }: NoiseOverlayProps) {
+export function NoiseOverlay({ className, style }: NoiseOverlayProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -77,14 +79,17 @@ export function NoiseOverlay({ className }: NoiseOverlayProps) {
 
     redraw();
     window.addEventListener("resize", redraw);
+    const resizeObserver = new ResizeObserver(redraw);
+    resizeObserver.observe(canvas);
 
     return () => {
       window.cancelAnimationFrame(frameId);
       window.removeEventListener("resize", redraw);
+      resizeObserver.disconnect();
     };
   }, []);
 
-  return <canvas ref={canvasRef} aria-hidden="true" className={className} />;
+  return <canvas ref={canvasRef} aria-hidden="true" className={className} style={style} />;
 }
 
 function toHexColor(color: string) {
@@ -111,6 +116,7 @@ function toHexColor(color: string) {
 export function WorkGradientBackground({
   animated = true,
   detailRoute = false,
+  detailRevealComplete = false,
   detailRevealStarted = false,
   isActive = false,
   onDetailRevealComplete,
@@ -118,6 +124,20 @@ export function WorkGradientBackground({
   showNoise = false,
   visible = true,
 }: WorkGradientBackgroundProps) {
+  const [isDesktopViewport, setIsDesktopViewport] = useState(false);
+  const isLightIndex = visible && !detailRoute;
+  const isLightAppearance = visible;
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(min-width: 768px)");
+    const updateViewport = () => setIsDesktopViewport(mediaQuery.matches);
+
+    updateViewport();
+    mediaQuery.addEventListener("change", updateViewport);
+
+    return () => mediaQuery.removeEventListener("change", updateViewport);
+  }, []);
+
   // Aurora accepts hexadecimal stops. Convert the existing OKLCH/HSL project palette
   // and retain its beginning, middle, and final colours for the three-stop shader.
   const colorStops = useMemo(
@@ -129,13 +149,19 @@ export function WorkGradientBackground({
       <div
         className={cn(
           styles.gradientStage,
+          isLightIndex && styles.gradientStageIndexLight,
           visible && styles.gradientStageVisible,
           detailRoute && styles.gradientStageDetail,
           detailRoute && styles.gradientStageDetailLayer,
-          detailRoute && detailRevealStarted && styles.gradientStageDetailVisible,
+          detailRoute && detailRevealStarted && detailRevealComplete && styles.gradientStageDetailVisible,
+          detailRoute && detailRevealStarted && !detailRevealComplete && styles.gradientStageDetailIntro,
           isActive && styles.gradientStageActive,
           "pointer-events-none fixed inset-0 z-0 overflow-hidden",
         )}
+        style={{
+          bottom: "calc(-1 * env(safe-area-inset-bottom))",
+          top: "calc(-1 * env(safe-area-inset-top))",
+        }}
         onAnimationEnd={(event) => {
           if (
             event.target === event.currentTarget &&
@@ -148,21 +174,25 @@ export function WorkGradientBackground({
         aria-hidden="true"
       >
       <div
-        key={detailRoute ? "detail" : "index"}
         className={cn(
           styles.gradientStageSurface,
           detailRoute && styles.gradientStageSurfaceDetail,
+          detailRoute && detailRevealStarted && !detailRevealComplete && styles.gradientStageSurfaceDetailIntro,
         )}
       >
         <Aurora
           colorStops={colorStops}
-          blend={0.5}
+          lightMode={isLightAppearance}
+          blend={isLightAppearance ? 0.72 : 0.5}
           amplitude={1.0}
           speed={animated ? 0.5 : 0}
+          verticalStretch={isDesktopViewport ? 1.2 : 1.5}
           colorTransitionDuration={animated ? 1200 : 150}
         />
+        {showNoise ? (
+          <NoiseOverlay className={cn(styles.noiseOverlay, "absolute inset-0 z-[1]")} />
+        ) : null}
       </div>
-      {showNoise ? <NoiseOverlay className={cn(styles.noiseOverlay, "absolute inset-0 z-[1]")} /> : null}
       </div>
     </>
   );

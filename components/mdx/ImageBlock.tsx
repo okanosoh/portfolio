@@ -1,6 +1,9 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
-import { workMarkdownCaptionClassName } from "@/components/mdx/markdownStyles";
+import {
+  workMarkdownCaptionClassName,
+  workMarkdownFullCaptionClassName,
+} from "@/components/mdx/markdownStyles";
 import { workInlineMediaColumnClassName } from "@/components/work/layout";
 import { getWorkImageViewTransitionName } from "@/components/work/viewTransition";
 
@@ -10,6 +13,7 @@ type ImageBlockProps = {
   width: number;
   height: number;
   caption?: string;
+  captionAlign?: "left" | "center";
   variant?: "default" | "full" | "main";
   viewTransitionId?: string;
 };
@@ -20,6 +24,7 @@ export function ImageBlock({
   width,
   height,
   caption,
+  captionAlign = "left",
   variant = "default",
   viewTransitionId,
 }: ImageBlockProps) {
@@ -71,7 +76,11 @@ export function ImageBlock({
         ) : null}
       </div>
       {!isMain && caption ? (
-        <figcaption className={workMarkdownCaptionClassName}>{caption}</figcaption>
+        <figcaption
+          className={`${isFull ? workMarkdownFullCaptionClassName : workMarkdownCaptionClassName} ${captionAlign === "center" ? "text-center" : "text-left"}`}
+        >
+          {caption}
+        </figcaption>
       ) : null}
     </figure>
   );

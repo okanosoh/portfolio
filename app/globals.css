@@ -49,13 +49,15 @@
 
   html {
     scroll-behavior: smooth;
-    background: #111827;
+    background: transparent;
+    min-height: 100%;
+    --work-full-image-height: min(100svh, 100vw);
   }
 
   body {
-    min-height: 100vh;
+    min-height: 100svh;
     overflow-x: hidden;
-    background: #111827;
+    background: transparent;
     color: #f3f4f6;
     line-height: 1.4;
     line-break: strict;
@@ -87,7 +89,22 @@
 @layer components {
   .header-readable {
     color: #f3f4f6;
+    text-shadow:
+      0 1px 4px rgb(0 0 0 / 40%),
+      0 0 20px rgb(0 0 0 / 20%);
+  }
+
+  .site-header-home-light .header-readable {
+    @apply text-bg-800;
     text-shadow: none;
+  }
+
+  .site-header-home-light .header-readable.text-caption {
+    @apply text-gray-600;
+  }
+
+  .site-header-home-light .motion-control-icon {
+    @apply text-bg-800;
   }
 
   .header-readable-light,
@@ -113,14 +130,20 @@
     /* strength=2 + exponential の最大ぼかしは 2rem = 32px。端部の余裕を8px足す。 */
     --site-header-blur-radius: 32px;
     --site-header-blur-offset: 40px;
-    --site-header-blur-height: calc(100% + 64px);
+    --site-header-blur-height: calc(100% + 56px);
+  }
+
+  /* Keep the animated page background behind iPhone's status-bar area while
+     keeping the header content inside the safe area. */
+  .site-header-safe-area {
+    padding-top: max(1rem, env(safe-area-inset-top));
   }
 
   @media (min-width: 768px) {
     .site-header-blur {
       --site-header-blur-radius: 32px;
       --site-header-blur-offset: 40px;
-      --site-header-blur-height: calc(100% + 64px);
+      --site-header-blur-height: calc(100% + 56px);
     }
   }
 
@@ -128,13 +151,13 @@
   .work-full-image {
     position: relative;
     z-index: 4;
-    min-height: 100svh;
+    min-height: 0;
   }
 
   .work-main-image-frame,
   .work-full-image-frame {
-    min-height: 100svh;
-    height: 100svh;
+    min-height: 0;
+    height: var(--work-full-image-height);
     background: transparent;
     background-attachment: fixed;
     background-position: center;
@@ -144,31 +167,91 @@
 }
 
 @layer utilities {
+  .motion-control-icon {
+    position: relative;
+    isolation: isolate;
+    transition: color 100ms ease-out;
+  }
+
+  .motion-control-icon::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: rgb(0 0 0 / 0.5);
+    content: "";
+    pointer-events: none;
+    transform: scale(0);
+    transition: transform 240ms cubic-bezier(0.4, 0, 1, 1);
+  }
+
+  @keyframes motionCirclePress {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+
+    65% {
+      transform: scale(1.1);
+    }
+  }
+
+  @keyframes motionCircleHover {
+    0% {
+      transform: scale(0);
+    }
+
+    65% {
+      transform: scale(1.1);
+    }
+
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  .hover-only-motion:active .motion-control-icon::before {
+    transform: scale(1);
+    animation: motionCirclePress 220ms ease-out both;
+  }
+
+  .expanded-hit-area::after {
+    position: absolute;
+    z-index: 2;
+    inset: -8px;
+    content: "";
+  }
+
   @media (hover: hover) and (pointer: fine) {
     .hover-only-opacity-90:hover {
       opacity: 0.9;
-      transition-duration: 100ms;
+      transition-duration: 50ms;
     }
 
     .hover-only-opacity-80:hover {
       opacity: 0.8;
-      transition-duration: 100ms;
+      transition-duration: 50ms;
     }
 
     .hover-only-opacity-90,
     .hover-only-opacity-80,
-    .hover-only-motion-target {
-      transition-duration: 300ms;
-    }
-
     .hover-only-opacity-90:hover,
     .hover-only-opacity-80:hover {
-      transition-duration: 100ms;
+      transition-duration: 50ms;
     }
 
-    .hover-only-motion:hover .hover-only-motion-target {
-      background: rgb(0 0 0 / 0.5);
-      transition-duration: 100ms;
+    .hover-only-motion:hover .motion-control-icon::before {
+      transform: scale(1);
+      animation: motionCircleHover 360ms ease-out both;
+    }
+
+    .site-header-home-light .hover-only-motion:hover .motion-control-icon {
+      @apply text-white;
+    }
+
+    .hover-only-motion:hover:active .motion-control-icon::before {
+      transform: scale(1);
+      animation: motionCirclePress 220ms ease-out both;
     }
   }
 
@@ -176,12 +259,13 @@
     display: block;
     width: 100%;
     height: 100%;
-    opacity: 0.12;
+    opacity: 0.25;
     mix-blend-mode: soft-light;
   }
 
-  html[data-work-image-transition="active"] .work-main-image {
-    visibility: hidden;
+  .global-noise-index-light {
+    opacity: 0.25;
+    mix-blend-mode: soft-light;
   }
 
   ::view-transition-group(work-image-01),

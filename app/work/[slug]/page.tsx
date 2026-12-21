@@ -46,16 +46,16 @@ export default async function WorkPage({ params }: WorkPageProps) {
   const project = getWorkProjectBySlug(params.slug);
 
   return (
-    <div className={`${styles.root} relative min-h-screen overflow-x-clip text-text-100`}>
+    <div className={`${styles.root} ${styles.detailLight} relative min-h-screen overflow-x-clip`}>
       <WorkDetailBackground project={project} />
       <Link
         aria-label="Back"
-        className="header-readable hover-only-motion fixed left-5 top-20 z-[220] inline-flex items-center gap-2 leading-none md:top-[68px]"
+        className={`${styles.backLink} header-readable fixed left-5 top-[76px] z-[220] inline-flex items-center gap-2 leading-none md:top-16`}
         href="/"
       >
         <span
           aria-hidden="true"
-          className="hover-only-motion-target flex shrink-0 rounded-full bg-black/10 p-2 text-text-100 transition-colors"
+          className={`${styles.backIcon} flex shrink-0 rounded-full bg-black/10 p-2 text-text-100`}
         >
           <svg className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
             <path d="M19 12H5m6-6-6 6 6 6" strokeLinecap="round" strokeLinejoin="round" />
@@ -63,7 +63,7 @@ export default async function WorkPage({ params }: WorkPageProps) {
         </span>
         <span className="text-body-sm">Back</span>
       </Link>
-      <main className="relative z-[3] pb-12 pt-[120px] md:pb-16">
+      <main className="relative z-[212] pb-12 pt-[120px] md:pb-16">
         <div className="px-5 md:px-10">
           <article className={`${styles.detailContent} ${workMarkdownClassName}`}>
             <Content />

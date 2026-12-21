@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import GradualBlur from "./GradualBlur";
 import { useWorkBackground } from "./PageTransitionProvider";
 
 export function SiteHeader() {
+  const pathname = usePathname();
   const { auroraAnimated, setAuroraAnimated } = useWorkBackground();
 
   return (
-    <header className="fixed left-0 right-0 top-0 z-50 flex w-full items-baseline justify-between overflow-visible px-5 py-4 md:py-5">
+    <header className={`site-header-safe-area fixed left-0 right-0 top-0 z-[220] flex w-full items-baseline justify-between overflow-visible px-5 pb-4${pathname === "/" || pathname.startsWith("/work/") ? " site-header-home-light" : ""}`}>
       <GradualBlur
         position="top"
         height="var(--site-header-blur-height)"
@@ -21,11 +23,11 @@ export function SiteHeader() {
         className="site-header-blur"
         style={{ top: "calc(var(--site-header-blur-offset) * -1)", bottom: "auto" }}
       />
-      <div className="relative z-[1] flex flex-col items-start gap-x-1 gap-y-1 md:flex-row md:items-baseline">
+      <div className="relative z-[1] flex flex-col items-start gap-x-1 gap-y-1 leading-none md:flex-row md:items-baseline">
         <Link className="header-readable text-heading-sm shrink-0 font-bold leading-none md:text-heading-sm-pc" href="/">
           soh okano
         </Link>
-        <div className="header-readable text-caption uppercase tracking-[0.12em]">
+        <div className="header-readable text-caption text-gray-600 leading-[1.5] uppercase tracking-[0.12em]">
           <span aria-hidden="true" className="hidden md:inline">
             {" · "}
           </span>
@@ -35,12 +37,12 @@ export function SiteHeader() {
       <button
         aria-label={auroraAnimated ? "Pause Aurora animation" : "Play Aurora animation"}
         aria-pressed={auroraAnimated}
-        className="hover-only-motion relative z-[1] flex items-center gap-2 p-0"
+        className="expanded-hit-area hover-only-motion relative z-[1] flex items-center gap-2 p-0"
         onClick={() => setAuroraAnimated(!auroraAnimated)}
         type="button"
       >
-        <span className="text-body-sm text-text-100">Motion</span>
-        <span aria-hidden="true" className="hover-only-motion-target flex shrink-0 rounded-full bg-black/10 p-2 text-text-100 transition-colors">
+        <span className="header-readable text-body-sm text-text-100">Motion</span>
+        <span aria-hidden="true" className="motion-control-icon flex shrink-0 rounded-full bg-black/10 p-2 text-text-100">
           {auroraAnimated ? (
             <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 24 24">
               <path d="M9 4h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h2a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2z" />

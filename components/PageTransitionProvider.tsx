@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -18,6 +19,7 @@ import { defaultPalette } from "./work/workProjects";
 
 // 画像の気持ちよい拡大は残しつつ、詳細ページの表示開始を遅らせない。
 const IMAGE_EXPAND_DURATION_MS = 420;
+const DETAIL_REVEAL_DURATION_MS = 700;
 
 type ImageRect = {
   height: number;
@@ -97,6 +99,7 @@ export function PageTransitionProvider({ children }: { children: ReactNode }) {
   const [backgroundActive, setBackgroundActive] = useState(false);
   const [auroraAnimated, setAuroraAnimated] = useState(true);
   const [detailBackgroundRevealStarted, setDetailBackgroundRevealStarted] = useState(false);
+  const [detailBackgroundRevealComplete, setDetailBackgroundRevealComplete] = useState(false);
   const [imageTransition, setImageTransition] = useState<ImageTransitionState | null>(null);
   const pendingViewTransitionResolve = useRef<(() => void) | null>(null);
   const imageTransitionNavigationTimer = useRef<number | null>(null);
@@ -122,19 +125,16 @@ export function PageTransitionProvider({ children }: { children: ReactNode }) {
     });
   }, [pathname]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isWorkDetailRoute) {
       setDetailBackgroundRevealStarted(false);
+      setDetailBackgroundRevealComplete(false);
       return;
     }
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setDetailBackgroundRevealStarted(true);
-      return;
-    }
-
+    setDetailBackgroundRevealComplete(false);
     setDetailBackgroundRevealStarted(true);
-  }, [imageTransition?.phase, isWorkDetailRoute, pathname]);
+  }, [isWorkDetailRoute, pathname]);
 
   useEffect(() => {
     if (detailBackgroundRevealStarted) {
@@ -147,6 +147,105 @@ export function PageTransitionProvider({ children }: { children: ReactNode }) {
       delete document.documentElement.dataset.workDetailReveal;
     };
   }, [detailBackgroundRevealStarted]);
+
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+
+    if (!isWorkDetailRoute || !detailBackgroundRevealStarted) {
+      root.style.setProperty(
+        "--detail-reveal-progress",
+        isWorkDetailRoute ? "0" : "1",
+      );
+      root.style.setProperty("--detail-reveal-offset", "0px");
+      return;
+    }
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      root.style.setProperty("--detail-reveal-progress", "1");
+      root.style.setProperty("--detail-reveal-offset", "0px");
+      setDetailBackgroundRevealComplete(true);
+      return;
+    }
+
+    let animationFrame = 0;
+    const startedAt = performance.now();
+
+    const updateProgress = (now: number) => {
+      const linearProgress = Math.min(
+        Math.max((now - startedAt) / DETAIL_REVEAL_DURATION_MS, 0),
+        1,
+      );
+      const easeOutQuint = 1 - (1 - linearProgress) ** 5;
+      const overlayHeight = Number.parseFloat(
+        getComputedStyle(root).getPropertyValue("--work-detail-overlay-height"),
+      ) || 0;
+
+      root.style.setProperty(
+        "--detail-reveal-progress",
+        easeOutQuint.toString(),
+      );
+      root.style.setProperty(
+        "--detail-reveal-offset",
+        `${(1 - easeOutQuint) * overlayHeight * -1}px`,
+      );
+
+      if (linearProgress < 1) {
+        animationFrame = window.requestAnimationFrame(updateProgress);
+      } else {
+        setDetailBackgroundRevealComplete(true);
+      }
+    };
+
+    animationFrame = window.requestAnimationFrame(updateProgress);
+
+    return () => {
+      window.cancelAnimationFrame(animationFrame);
+    };
+  }, [detailBackgroundRevealStarted, isWorkDetailRoute]);
+
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+
+    if (!imageTransition || imageTransition.phase !== "expanding") {
+      root.style.setProperty("--work-image-expand-progress", "1");
+      return;
+    }
+
+    let animationFrame = 0;
+    const startedAt = performance.now();
+
+    const updateProgress = (now: number) => {
+      const linearProgress = Math.min(
+        Math.max((now - startedAt) / IMAGE_EXPAND_DURATION_MS, 0),
+        1,
+      );
+      const easeOutQuint = 1 - (1 - linearProgress) ** 5;
+
+      root.style.setProperty(
+        "--work-image-expand-progress",
+        easeOutQuint.toString(),
+      );
+
+      if (linearProgress < 1) {
+        animationFrame = window.requestAnimationFrame(updateProgress);
+      }
+    };
+
+    root.style.setProperty("--work-image-expand-progress", "0");
+    animationFrame = window.requestAnimationFrame(updateProgress);
+
+    return () => {
+      window.cancelAnimationFrame(animationFrame);
+    };
+  }, [imageTransition]);
+
+  useEffect(() => {
+    if (!detailBackgroundRevealComplete) return;
+
+    setImageTransition((current) =>
+      current?.phase === "covering" ? null : current,
+    );
+  }, [detailBackgroundRevealComplete]);
 
   useEffect(() => {
     if (!isWorkDetailRoute || imageTransition?.phase !== "expanding") return;
@@ -235,6 +334,10 @@ export function PageTransitionProvider({ children }: { children: ReactNode }) {
             radius: window.getComputedStyle(options.sourceElement).borderRadius,
             src: options.imageSrc,
           });
+          document.documentElement.style.setProperty(
+            "--work-image-expand-progress",
+            "0",
+          );
 
           imageTransitionNavigationTimer.current = window.setTimeout(() => {
             router.push(href);
@@ -324,6 +427,7 @@ export function PageTransitionProvider({ children }: { children: ReactNode }) {
         animated={auroraAnimated}
         detailRoute={isWorkDetailRoute}
         detailRevealStarted={detailBackgroundRevealStarted}
+        detailRevealComplete={detailBackgroundRevealComplete}
         onDetailRevealComplete={() => {
           setImageTransition((current) =>
             current?.phase === "covering" ? null : current,
@@ -345,7 +449,14 @@ export function PageTransitionProvider({ children }: { children: ReactNode }) {
         />
       ) : null}
       {children}
-      <NoiseOverlay className="global-noise pointer-events-none fixed inset-0 z-[100]" />
+      {!imageTransition && (!isWorkDetailRoute || detailBackgroundRevealComplete) ? (
+        <NoiseOverlay
+          className={cn(
+            "global-noise pointer-events-none fixed inset-0 z-[230]",
+            pathname === "/" && "global-noise-index-light",
+          )}
+        />
+      ) : null}
     </WorkBackgroundContext.Provider>
   );
 }

@@ -34,6 +34,8 @@ const config: Config = {
         "heading-md-pc": ["24px", { lineHeight: "1.3" }],
         "heading-sm": ["18px", { lineHeight: "1.3" }],
         "heading-sm-pc": ["20px", { lineHeight: "1.3" }],
+        "heading-card": ["16px", { lineHeight: "1.3" }],
+        "heading-card-pc": ["18px", { lineHeight: "1.3" }],
         body: ["16px", { lineHeight: "1.8" }],
         "body-sm": ["14px", { lineHeight: "1.6" }],
         caption: ["12px", { lineHeight: "1.4" }],

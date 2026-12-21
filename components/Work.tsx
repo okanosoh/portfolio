@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { useWorkBackground } from "./PageTransitionProvider";
 import styles from "./Work.module.css";
-import { workContentMaxClassName, workGridClassName } from "./work/layout";
+import { workContentMaxClassName } from "./work/layout";
 import { extractImagePalette } from "./work/palette";
 import { getWorkImageViewTransitionName } from "./work/viewTransition";
 import { projects, type WorkProject } from "./work/workProjects";
@@ -30,22 +30,13 @@ function stripTags(value: string) {
   return value.replace(/<[^>]+>/g, "");
 }
 
-// CSS Module で持ちにくいレスポンシブの列幅だけ、TSX 側でまとめて管理する。
-const sizeClassNames = {
-  xl: "col-span-4 lg:col-span-8",
-  wide: "col-span-4 lg:col-span-8",
-  lg: "col-span-4 lg:col-span-6",
-  md: "col-span-4",
-  tall: "col-span-4 lg:col-span-6",
-} as const;
-
 const chipClassName =
   "text-caption flex items-center gap-1 whitespace-nowrap px-3 py-2 uppercase tracking-[0.12em]";
 
 const cardTitleClassName =
-  "text-heading-sm font-normal text-text-100 md:text-heading-sm-pc";
+  "text-heading-card font-normal text-text-100 md:text-heading-card-pc";
 
-const cardClassName = "col-span-4 flex flex-col gap-3";
+const cardClassName = "col-span-1 flex flex-col gap-3";
 
 // 条件付き className を見やすく組み立てるための小さなヘルパー。
 function cn(...classNames: Array<string | false | null | undefined>) {
@@ -63,6 +54,9 @@ export function Work() {
   } = useWorkBackground();
   // 現状は見た目だけだが、将来的にフィルタを有効化しやすいよう state 化している。
   const [activeChip, setActiveChip] = useState("All");
+  const [chipIndicator, setChipIndicator] = useState({ left: 0, width: 0 });
+  const chipListRef = useRef<HTMLDivElement | null>(null);
+  const chipRefs = useRef(new Map<string, HTMLButtonElement>());
   // 背景の wash 演出に流し込む現在の4色。
   const [activePalette, setActivePalette] = useState(currentPalette);
   // 画像から後追いで抽出したパレットをカード ID ごとに保持する。
@@ -72,6 +66,7 @@ export function Work() {
   const hoverTimer = useRef<number | null>(null);
   const paletteTimer = useRef<number | null>(null);
   const activeProject = useRef<string | null>(null);
+  const projectCardRefs = useRef(new Map<string, HTMLElement>());
   const paletteRequests = useRef(new Map<string, Promise<string[] | null>>());
 
   useEffect(() => {
@@ -92,9 +87,21 @@ export function Work() {
     setActive(hovering);
   }, [activePalette, hovering, setActive, setPalette]);
 
-  function activateProject(project: WorkProject) {
+  useLayoutEffect(() => {
+    const button = chipRefs.current.get(activeChip);
+    const list = chipListRef.current;
+    if (!button || !list) return;
+
+    setChipIndicator({ left: button.offsetLeft, width: button.offsetWidth });
+  }, [activeChip]);
+
+  const activateProject = useCallback((project: WorkProject) => {
     if (hoverTimer.current) {
       window.clearTimeout(hoverTimer.current);
+    }
+
+    if (activeProject.current === project.idx) {
+      return;
     }
 
     if (paletteTimer.current) {
@@ -126,9 +133,9 @@ export function Work() {
         });
       }
     }, PALETTE_HOVER_DELAY_MS);
-  }
+  }, [imagePalettes]);
 
-  function releasePalette() {
+  const releasePalette = useCallback(() => {
     if (paletteTimer.current) {
       window.clearTimeout(paletteTimer.current);
     }
@@ -138,7 +145,7 @@ export function Work() {
     hoverTimer.current = window.setTimeout(() => {
       setHovering(false);
     }, 300);
-  }
+  }, []);
 
   function activateProjectIfHoverable(project: WorkProject) {
     if (canHover) {
@@ -152,12 +159,79 @@ export function Work() {
     }
   }
 
+  useEffect(() => {
+    const touchQuery = window.matchMedia("(hover: none) and (pointer: coarse)");
+    if (!touchQuery.matches) return;
+
+    let frame = 0;
+    const updatePaletteFromViewport = () => {
+      frame = 0;
+      const viewportCenterX = window.innerWidth / 2;
+      const viewportCenterY = window.innerHeight / 2;
+      let closest: { project: WorkProject; distance: number; visibility: number } | null = null;
+      let current: { project: WorkProject; distance: number; visibility: number } | null = null;
+
+      for (const project of projects) {
+        const element = projectCardRefs.current.get(project.idx);
+        if (!element) continue;
+
+        const rect = element.getBoundingClientRect();
+        const visibleWidth = Math.max(0, Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0));
+        const visibleHeight = Math.max(0, Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0));
+        const area = Math.max(1, rect.width * rect.height);
+        const visibility = (visibleWidth * visibleHeight) / area;
+        if (visibility < 0.2) continue;
+
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const normalizedX = (centerX - viewportCenterX) / Math.max(1, window.innerWidth);
+        const normalizedY = (centerY - viewportCenterY) / Math.max(1, window.innerHeight);
+        const candidate = {
+          project,
+          distance: normalizedX ** 2 + normalizedY ** 2,
+          visibility,
+        };
+
+        if (!closest || candidate.distance < closest.distance) closest = candidate;
+        if (project.idx === activeProject.current) current = candidate;
+      }
+
+      // Keep the current work while it remains near the center to prevent palette flicker.
+      const selected = current && closest && current.distance <= closest.distance + 0.012
+        ? current
+        : closest;
+
+      if (selected) activateProject(selected.project);
+      else if (activeProject.current) releasePalette();
+    };
+
+    const scheduleUpdate = () => {
+      if (!frame) frame = window.requestAnimationFrame(updatePaletteFromViewport);
+    };
+
+    scheduleUpdate();
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+    };
+  }, [activateProject, canHover, releasePalette]);
+
+  function setProjectCardRef(project: WorkProject, node: HTMLElement | null) {
+    if (node) projectCardRefs.current.set(project.idx, node);
+    else projectCardRefs.current.delete(project.idx);
+  }
+
   return (
     <div
       className={cn(
         styles.root,
+        styles.indexLight,
         !auroraAnimated && styles.motionOff,
-        "relative min-h-screen overflow-x-hidden text-text-100",
+        "relative min-h-screen overflow-x-hidden",
       )}
     >
       <div className="relative z-[1]">
@@ -170,12 +244,21 @@ export function Work() {
             )}
           >
             <div className={workContentMaxClassName}>
-              <div className="box-content flex w-max items-center gap-2 pr-5">
+              <div
+                className={cn(styles.chipList, "box-content flex w-max items-center gap-0 pr-5")}
+                ref={chipListRef}
+                style={{ "--chip-indicator-left": `${chipIndicator.left}px`, "--chip-indicator-width": `${chipIndicator.width}px` } as CSSProperties}
+              >
+                <span aria-hidden="true" className={styles.chipIndicator} />
                 {chips.map(([label, count]) => (
                   <button
                     className={cn(styles.chip, chipClassName, activeChip === label && styles.chipActive)}
                     key={label}
                     onClick={() => setActiveChip(label)}
+                    ref={(node) => {
+                      if (node) chipRefs.current.set(label, node);
+                      else chipRefs.current.delete(label);
+                    }}
                     type="button"
                   >
                     {label} <sup className="text-label">{count}</sup>
@@ -186,7 +269,10 @@ export function Work() {
           </div>
 
           <section
-            className={workGridClassName}
+            className={cn(
+              workContentMaxClassName,
+              "grid grid-cols-1 items-start gap-y-7 md:grid-cols-2 md:gap-x-12 md:gap-y-10",
+            )}
             aria-label="Selected work"
           >
             {/* カードごとに palette を切り替えながら、必要なら詳細ページへの導線も付ける。 */}
@@ -197,13 +283,13 @@ export function Work() {
                 backgroundImage: `linear-gradient(135deg, ${palette[0]}, ${palette[1]})`,
                 viewTransitionName: project.href ? getWorkImageViewTransitionName(project.idx) : undefined,
               } as CSSProperties;
-              const cardClasses = cn(styles.cell, cardClassName, sizeClassNames[project.size]);
+              const cardClasses = cn(styles.cell, cardClassName);
 
               // 記事リンクの有無にかかわらず、カード本体の見た目は共通化しておく。
               const cardBody = (
                 <>
                   <div
-                    className={cn(styles.swatch, "relative aspect-[2/1] w-full overflow-hidden")}
+                    className={cn(styles.swatch, "relative aspect-video w-full overflow-hidden")}
                     data-work-source-image="true"
                     style={swatchStyle}
                   >
@@ -216,16 +302,13 @@ export function Work() {
                         src={project.img}
                       />
                     ) : null}
+                    <span className="absolute left-4 top-4 z-[1] rounded-full bg-gray-100/85 px-3 py-2 text-label tracking-[0.12em] text-bg-800 backdrop-blur-sm">
+                      {`Nº${Number(project.idx)} · ${project.year}`}
+                    </span>
                   </div>
 
                   <div className={cn(styles.info, "flex flex-col gap-2 px-1")}>
-                    <div className="flex flex-col gap-0.5">
-                      <div className="text-label flex items-center gap-3 uppercase tracking-[0.12em] text-text-70">
-                        <span className="relative inline-flex self-stretch items-center whitespace-nowrap pr-3 after:absolute after:right-0 after:top-[calc(50%_-_1px)] after:h-[calc(100%_-_4px)] after:w-px after:-translate-y-1/2 after:bg-current after:content-['']">{`Nº${Number(project.idx)} · ${project.year}`}</span>
-                        <span>{project.tags.join(" · ")}</span>
-                      </div>
-                      <h3 className={cardTitleClassName} dangerouslySetInnerHTML={{ __html: project.en }} />
-                    </div>
+                    <h3 className={cardTitleClassName} dangerouslySetInnerHTML={{ __html: project.en }} />
                     <div className="text-caption text-text-100">{project.jp}</div>
                   </div>
                 </>
@@ -240,6 +323,7 @@ export function Work() {
                     className={cardClasses}
                     href={projectHref}
                     key={project.idx}
+                    ref={(node) => setProjectCardRef(project, node)}
                     onClick={(event) => {
                       if (
                         event.defaultPrevented ||
@@ -278,6 +362,7 @@ export function Work() {
                 <article
                   className={cardClasses}
                   key={project.idx}
+                  ref={(node) => setProjectCardRef(project, node)}
                   onBlur={releasePaletteIfHoverable}
                   onFocus={() => activateProjectIfHoverable(project)}
                   onMouseEnter={() => activateProjectIfHoverable(project)}

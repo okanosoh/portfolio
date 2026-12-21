@@ -26,6 +26,163 @@
   background: transparent;
 }
 
+.indexLight {
+  @apply text-bg-800;
+}
+
+.detailLight {
+  @apply text-bg-800;
+}
+
+.detailLight .backLink {
+  @apply text-bg-800;
+  text-shadow: none;
+}
+
+.detailLight .backIcon {
+  @apply text-bg-800;
+}
+
+.indexLight .info {
+  @apply text-bg-800;
+}
+
+.indexLight .info h3 {
+  @apply text-bg-800;
+}
+
+.indexLight .info :global(.text-text-70) {
+  @apply text-gray-600;
+}
+
+.indexLight .info > div:last-child {
+  @apply text-gray-600;
+}
+
+.indexLight .chip {
+  @apply text-gray-600;
+}
+
+.indexLight .chipActive {
+  color: #fff;
+}
+
+.indexLight .chip sup {
+  @apply text-gray-600;
+}
+
+.indexLight .chipActive sup {
+  @apply text-white/65;
+}
+
+.indexLight .chipIndicator {
+  @apply bg-bg-700;
+}
+
+.indexLight .footer {
+  @apply border-gray-300 text-gray-600;
+}
+
+.indexLight .footer :global(.text-text-70) {
+  @apply text-gray-600;
+}
+
+.gradientStageIndexLight .gradientStageSurface {
+  @apply bg-gray-100;
+}
+
+.gradientStageIndexLight .noiseOverlay {
+  mix-blend-mode: soft-light;
+  opacity: 0.25;
+}
+
+.backLink {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.backLink::after {
+  position: absolute;
+  z-index: 2;
+  inset: -8px;
+  content: "";
+}
+
+.backIcon {
+  position: relative;
+  isolation: isolate;
+  transform-origin: center;
+  transition: color 100ms ease-out;
+}
+
+.backIcon::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(0 0 0 / 0.5);
+  content: "";
+  pointer-events: none;
+  transform: scale(0);
+  transition: transform 240ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+@keyframes backCirclePress {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  65% {
+    transform: scale(1.1);
+  }
+}
+
+@keyframes backCircleHover {
+  0% {
+    transform: scale(0);
+  }
+
+  65% {
+    transform: scale(1.1);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+.backLink:active .backIcon {
+  transform: none;
+}
+
+.backLink:active .backIcon::before {
+  transform: scale(1);
+  animation: backCirclePress 220ms ease-out both;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .backLink:hover .backIcon,
+  .backLink:focus-visible .backIcon {
+    @apply text-white;
+    transform: none;
+  }
+
+  .backLink:hover .backIcon::before,
+  .backLink:focus-visible .backIcon::before {
+    transform: scale(1);
+    animation: backCircleHover 360ms ease-out both;
+  }
+
+  .backLink:hover:active .backIcon {
+    transform: none;
+  }
+
+  .backLink:hover:active .backIcon::before {
+    transform: scale(1);
+    animation: backCirclePress 220ms ease-out both;
+  }
+}
+
 .imageTransition {
   position: fixed;
   z-index: 1;
@@ -36,7 +193,7 @@
   height: var(--work-transition-from-height);
   overflow: hidden;
   border-radius: var(--work-transition-radius);
-  background-color: #030712;
+  background-color: transparent;
   background-image: var(--work-transition-image);
   background-position: center;
   background-size: cover;
@@ -45,7 +202,30 @@
 
 .imageTransitionExpand {
   z-index: 210;
-  animation: workImageExpand 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  left: calc(
+    var(--work-transition-from-left) *
+      (1 - var(--work-image-expand-progress, 0))
+  );
+  top: calc(
+    var(--work-transition-from-top) *
+      (1 - var(--work-image-expand-progress, 0))
+  );
+  width: calc(
+    var(--work-transition-from-width) +
+      (
+        100vw - var(--work-transition-from-width)
+      ) * var(--work-image-expand-progress, 0)
+  );
+  height: calc(
+    var(--work-transition-from-height) +
+      (
+        var(--work-full-image-height) - var(--work-transition-from-height)
+      ) * var(--work-image-expand-progress, 0)
+  );
+  border-radius: calc(
+    var(--work-transition-radius) *
+      (1 - var(--work-image-expand-progress, 0))
+  );
 }
 
 .imageTransitionSettled {
@@ -53,30 +233,12 @@
   left: 0;
   top: 0;
   width: 100vw;
-  height: 100vh;
+  height: var(--work-full-image-height);
   border-radius: 0;
 }
 
-@keyframes workImageExpand {
-  from {
-    left: var(--work-transition-from-left);
-    top: var(--work-transition-from-top);
-    width: var(--work-transition-from-width);
-    height: var(--work-transition-from-height);
-    border-radius: var(--work-transition-radius);
-  }
-
-  to {
-    left: 0;
-    top: 0;
-    width: 100vw;
-    height: 100vh;
-    border-radius: 0;
-  }
-}
-
 .detailReveal {
-  animation: detailRevealFromTop 480ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+  animation: detailRevealFromTop 700ms cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 
 .detailContent > h1,
@@ -87,7 +249,9 @@
 
 html[data-work-detail-reveal="active"] .detailContent > h1,
 html[data-work-detail-reveal="active"] .detailContent > h1 + p {
-  animation: detailRevealFromTop 480ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+  animation: none;
+  opacity: 1;
+  transform: translateY(var(--detail-reveal-offset, 0px));
 }
 
 .detailContent > :global(.work-main-image) {
@@ -123,17 +287,24 @@ html[data-work-detail-reveal="active"] .detailContent > h1 + p {
 .gradientStageSurface {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   background:
     radial-gradient(ellipse at 50% 0%, oklch(0.14 0.02 260), transparent 54%),
     #111827;
+}
+
+.gradientStageSurface :global(.aurora-container) {
+  position: absolute;
+  inset: 0;
 }
 
 .gradientStageDetail {
   bottom: auto;
   height: 100svh;
   min-height: 100dvh;
-  transform: translateY(-100%);
-  will-change: transform;
+  clip-path: inset(100% 0 0 0);
+  -webkit-clip-path: inset(100% 0 0 0);
+  will-change: clip-path;
 }
 
 .gradientStageDetailLayer {
@@ -141,13 +312,60 @@ html[data-work-detail-reveal="active"] .detailContent > h1 + p {
 }
 
 .gradientStageDetailVisible {
-  animation: detailBackgroundReveal 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: none;
+  clip-path: inset(
+    calc((1 - var(--detail-reveal-progress, 0)) * 100%)
+    0
+    0
+    0
+  );
+  -webkit-clip-path: inset(
+    calc((1 - var(--detail-reveal-progress, 0)) * 100%)
+    0
+    0
+    0
+  );
+}
+
+/*
+ * During the detail intro, keep the aurora layer above the expanding image,
+ * but reveal only the title band. Once the intro is complete the stage drops
+ * back behind the document so the full-page image window remains unchanged.
+ */
+.gradientStageDetailIntro {
+  z-index: 211;
+  clip-path: none;
+  -webkit-clip-path: none;
+  transform: none;
+  will-change: auto;
 }
 
 .gradientStageSurfaceDetail {
-  background:
-    radial-gradient(ellipse at 50% 0%, oklch(0.14 0.02 260), transparent 54%),
-    #030712;
+  background: #f3f4f6;
+}
+
+/*
+ * The intro is one moving panel: black, aurora, and grain all travel with
+ * the title instead of being revealed by a separate parent clip-path.
+ */
+.gradientStageSurfaceDetailIntro {
+  bottom: auto;
+  height: var(--work-detail-overlay-height, 0px);
+  overflow: hidden;
+  transform: translateY(var(--detail-reveal-offset, 0px));
+  will-change: transform;
+}
+
+.gradientStageSurfaceDetailIntro :global(.aurora-container) {
+  height: 100svh;
+  min-height: 100dvh;
+}
+
+.noiseOverlayDetailIntro {
+  inset: 0 0 auto;
+  height: var(--work-detail-overlay-height, 0px);
+  transform: translateY(var(--detail-reveal-offset, 0px));
+  will-change: transform;
 }
 
 .gradientStageImageWindow {
@@ -209,11 +427,13 @@ html[data-work-detail-reveal="active"] .detailContent > h1 + p {
 
 @keyframes detailBackgroundReveal {
   from {
-    transform: translateY(-100%);
+    clip-path: inset(100% 0 0 0);
+    -webkit-clip-path: inset(100% 0 0 0);
   }
 
   to {
-    transform: translateY(0);
+    clip-path: inset(0 0 0 0);
+    -webkit-clip-path: inset(0 0 0 0);
   }
 }
 
@@ -261,7 +481,7 @@ html[data-work-detail-reveal="active"] .detailContent > h1 + p {
   width: 100%;
   height: 100%;
   mix-blend-mode: soft-light;
-  opacity: 0.12;
+  opacity: 0.25;
   transform-origin: center;
 }
 
@@ -286,7 +506,7 @@ html[data-work-detail-reveal="active"] .detailContent > h1 + p {
 @media (hover: hover) and (pointer: fine) {
   .navLink:hover {
     color: #f3f4f6;
-    transition-duration: 100ms;
+    transition-duration: 50ms;
   }
 }
 
@@ -315,22 +535,39 @@ html[data-work-detail-reveal="active"] .detailContent > h1 + p {
   display: none;
 }
 
+.chipList {
+  position: relative;
+  isolation: isolate;
+}
+
+.chipIndicator {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: var(--chip-indicator-left, 0px);
+  width: var(--chip-indicator-width, 0px);
+  height: 100%;
+  border-radius: 16px;
+  background: rgb(0 0 0 / 0.5);
+  pointer-events: none;
+  transition:
+    left 350ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .chip {
   border: 0;
   border-radius: 16px;
   corner-shape: squircle;
-  background: rgb(0 0 0 / 0.1);
+  background: transparent;
   color: #f3f4f6;
-  transition:
-    background 300ms ease,
-    color 300ms ease;
+  transition: color 300ms ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .chip:hover {
-    background: rgb(0 0 0 / 0.5);
     color: #f3f4f6;
-    transition-duration: 100ms;
+    transition-duration: 50ms;
   }
 }
 
@@ -341,7 +578,6 @@ html[data-work-detail-reveal="active"] .detailContent > h1 + p {
 }
 
 .chipActive {
-  background: rgb(0 0 0 / 0.5);
   color: #f3f4f6;
 }
 
@@ -363,6 +599,8 @@ html[data-work-detail-reveal="active"] .detailContent > h1 + p {
     animation: none;
     opacity: 1;
     transform: none;
+    clip-path: none;
+    -webkit-clip-path: none;
   }
 }
 
@@ -385,7 +623,20 @@ html[data-work-detail-reveal="active"] .detailContent > h1 + p {
 @media (hover: hover) and (pointer: fine) {
   .cell:hover {
     transform: translateY(-4px);
-    transition-duration: 100ms;
+    transition-duration: 50ms;
+    transition-timing-function: linear(
+      0,
+      0.40951 10%,
+      0.67232 20%,
+      0.83193 30%,
+      0.92224 40%,
+      0.96875 50%,
+      0.98976 60%,
+      0.99757 70%,
+      0.99968 80%,
+      0.99999 90%,
+      1
+    );
   }
 }
 
@@ -397,8 +648,8 @@ html[data-work-detail-reveal="active"] .detailContent > h1 + p {
 .swatch {
   position: relative;
   z-index: 0;
-  border: 1px solid #ffffff15;
-  border-radius: 32px;
+  border: 0;
+  border-radius: 40px;
   corner-shape: squircle;
   transition:
     border-color 300ms ease,
@@ -416,15 +667,34 @@ html[data-work-detail-reveal="active"] .detailContent > h1 + p {
 }
 
 .cell:focus-visible .swatch {
-  border-color: #ffffff20;
   box-shadow: 0 30px 60px -20px #00000099;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .cell:hover .swatch {
-    border-color: #ffffff20;
     box-shadow: 0 30px 60px -20px #00000099;
-    transition-duration: 100ms;
+    transition-duration: 50ms;
+  }
+
+  .cell:hover .swatch img {
+    transition-duration: 350ms;
+    transition-timing-function: linear(
+      0,
+      0.40951 10%,
+      0.67232 20%,
+      0.83193 30%,
+      0.92224 40%,
+      0.96875 50%,
+      0.98976 60%,
+      0.99757 70%,
+      0.99968 80%,
+      0.99999 90%,
+      1
+    );
+  }
+
+  .indexLight .cell:hover .swatch {
+    box-shadow: 0 20px 44px -28px rgb(25 25 23 / 0.2);
   }
 }
 
@@ -471,7 +741,7 @@ html[data-work-detail-reveal="active"] .detailContent > h1 + p {
     background: #f3f4f6;
     color: #030712;
     transform: none;
-    transition-duration: 100ms;
+    transition-duration: 50ms;
   }
 }
 

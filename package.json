@@ -20,6 +20,7 @@
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/mdx": "2.0.13",
     "@types/node": "20.14.10",
     "@types/react": "18.3.3",
